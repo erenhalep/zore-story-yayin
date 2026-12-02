@@ -9,7 +9,7 @@ html,body{margin:0;height:100%;background:#d7e7ef;font-family:system-ui,-apple-s
 #sahne{position:fixed;inset:0}
 #etiketler{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .etiket{position:absolute;left:0;top:0;will-change:transform;white-space:nowrap;text-align:center;transition:opacity .3s}
-.etiket b{display:block;font:700 10px system-ui;color:#fff;background:rgba(15,110,106,.92);border-radius:999px;padding:2px 8px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.etiket b{display:block;font:700 10px system-ui;color:#fff;background:var(--r,rgba(15,110,106,.92));border-radius:999px;padding:2px 8px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .etiket span{display:inline-block;margin-top:2px;font:600 10.5px system-ui;color:#1d2a28;background:rgba(255,255,255,.95);border-radius:8px;padding:1px 6px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .etiket.kucuk span{display:none}
 .etiket b{pointer-events:auto;cursor:pointer}
@@ -330,6 +330,43 @@ const logoT = tuval(512, 160, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 51
 levha(logoT, 1.6, 0.5, 12.0, 2.45, 0.02);
 bitki(15.8, 13.0, 1.2); bitki(0.6, 15.4, 1.1); bitki(12.6, 6.0, 0.9);
 
+/* ================= departmanlar ================= */
+const DEPT = {
+  yonetim: { ad: 'YÖNETİM', renk: '#0f6e6a' }, urun: { ad: 'ÜRÜN', renk: '#1f5fa8' }, icerik: { ad: 'İÇERİK', renk: '#d9672f' },
+  yayin: { ad: 'YAYIN & KALİTE', renk: '#6b4fb5' }, video: { ad: 'VİDEO', renk: '#d11a2a' } };
+function zeminRenk(x0, x1, z0, z1, renk) { parca(kutu(x1 - x0, 0.02, z1 - z0), mat(renk, 0.95), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, null, false); }
+// her departmanın masa grubunun altında kendi renginde halı
+zeminRenk(1.4, 6.4, 6.45, 8.25, '#c9d8ea');                                          // ürün (1. sıra sol)
+zeminRenk(7.4, 12.4, 6.45, 8.25, '#ddd2ee'); zeminRenk(10.4, 12.4, 9.75, 11.55, '#ddd2ee');   // yayın & kalite
+zeminRenk(1.4, 9.4, 9.75, 11.55, '#f1d6c6');                                          // içerik (2. sıra)
+zeminRenk(13.4, 15.4, 6.45, 8.25, '#cfe5e2');                                         // yönetim (müdür yardımcısı)
+// tavandan sarkan departman tabelaları (iki yüzlü)
+function tabela(d, x, z, gen = 1.6) { const t = yazili(DEPT[d].ad, { w: 512, h: 112, zemin: DEPT[d].renk, renk: '#fff', font: '800 58px system-ui' });
+  [0, Math.PI].forEach(r => levha(t, gen, 0.35, x, 2.62, z + (r ? -0.012 : 0.012), r));
+  [-gen / 2 + 0.1, gen / 2 - 0.1].forEach(dx => parca(kutu(0.015, 0.4, 0.015), '#555', x + dx, 2.99, z)); }
+tabela('urun', 3.9, 8.6); tabela('yayin', 9.9, 8.6, 2.4); tabela('icerik', 5.4, 11.9); tabela('yonetim', 14.4, 8.6);
+
+/* ---- video stüdyosu: camlı oda (x 17.4-22.6, z 7.0-11.8), kapı batı duvarında (z 9.0) ---- */
+const STD = { x0: 17.4, x1: 22.6, z0: 7.0, z1: 11.8, kapiZ: 9.0 };
+parca(kutu(STD.x1 - STD.x0, 0.02, STD.z1 - STD.z0), mat('#3a3f45', 0.9), (STD.x0 + STD.x1) / 2, 0.012, (STD.z0 + STD.z1) / 2, null, false);
+camDuvar(STD.x0, STD.z0, STD.x1, STD.z0); camDuvar(STD.x1, STD.z0, STD.x1, STD.z1); camDuvar(STD.x0, STD.z1, STD.x1, STD.z1);
+camDuvar(STD.x0, STD.z0, STD.x0, STD.z1, STD.kapiZ - STD.z0, 1.1);
+{ const t = yazili('VİDEO STÜDYOSU', { w: 512, h: 96, zemin: DEPT.video.renk, renk: '#fff', font: '800 50px system-ui' });
+  levha(t, 2.0, 0.38, 20.0, 2.35, STD.z1 + 0.02); levha(t, 1.4, 0.27, STD.x0 - 0.02, 2.4, STD.kapiZ, -Math.PI / 2); }
+// kurgu masaları (kişiler +z'ye, güney cama bakar)
+const VIDEO_X = [18.35, 20.0, 21.65];
+VIDEO_X.forEach(x => { masa(x, 10.3, 0, '#2f3338'); sandalye(x, 10.3 - 0.78, 0, '#b51d2a'); });
+// çekim seti: beyaz fon + ürün masası, halka ışık, tripodda kamera, softbox
+parca(yuvarlakKutu(1.4, 0.06, 0.8, 0.03), '#ffffff', 20.0, 0.8, 7.75); parca(kutu(1.3, 0.77, 0.7), '#e6e6e6', 20.0, 0.385, 7.75);
+parca(kutu(1.6, 1.5, 0.03), '#fbfbfb', 20.0, 1.55, 7.2);   // fon
+for (let i = 0; i < 3; i++) { const t = parca(yuvarlakKutu(0.09, 0.18, 0.014, 0.014), ['#1d1d1d', '#c43b2f', '#1f5fa8'][i], 19.7 + i * 0.3, 0.92, 7.8); t.rotation.x = -0.25; }
+function tripod(x, z, ust) { const g = new THREE.Group(); g.position.set(x, 0, z); sahne.add(g);
+  [0, 2.1, 4.2].forEach(a => { const b = parca(silindir(0.012, 0.012, 1.25, 6), '#222', Math.sin(a) * 0.2, 0.6, Math.cos(a) * 0.2, g); b.rotation.set(Math.cos(a) * 0.32, 0, -Math.sin(a) * 0.32); });
+  parca(silindir(0.016, 0.016, 0.5, 8), '#222', 0, 1.42, 0, g); ust(g); return g; }
+tripod(18.4, 7.9, g => { const h = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.03, 10, 40), new THREE.MeshBasicMaterial({ color: '#fffbe8' })); h.position.y = 1.85; h.rotation.y = 0.9; g.add(h); });
+tripod(21.7, 8.0, g => { parca(yuvarlakKutu(0.16, 0.1, 0.1, 0.015), '#151515', 0, 1.72, 0, g); const l = parca(silindir(0.04, 0.04, 0.1, 14), '#151515', -0.09, 1.72, 0.04, g); l.rotation.z = Math.PI / 2; g.rotation.y = -0.6; });
+tripod(22.2, 7.4, g => { parca(kutu(0.5, 0.5, 0.25), '#f7f3e8', 0, 1.9, 0, g); g.rotation.y = -0.8; });
+
 /* ================= performans: sabit eşyaları birleştir ================= */
 // Yüzlerce küçük parça tek tek çizilince telefonda kare atlıyor; aynı malzemeli sabit parçaları tek parçada topluyoruz.
 function statikBirlestir() {
@@ -474,6 +511,7 @@ async function insan(o) {
   k.ik = { L: [kemik('Bip01LUpperArm'), kemik('Bip01LForearm'), kemik('Bip01LHand')], R: [kemik('Bip01RUpperArm'), kemik('Bip01RForearm'), kemik('Bip01RHand')] };
   k.yaziW = 0; k.fare = false; k.faz = Math.random() * 10;
   const e = document.createElement('div'); e.className = 'etiket'; e.innerHTML = '<b></b><span></span>'; e.querySelector('b').textContent = o.ad;
+  const dp = Object.keys(DEPT_UYE).find(d => DEPT_UYE[d].includes(o.id)); if (dp) e.style.setProperty('--r', DEPT[dp].renk);
   document.getElementById('etiketler').append(e); e.querySelector('b').onclick = () => { try { parent.postMessage({ tur: 'sec', id: o.id }, '*'); } catch (x) {} }; k.etiket = e; k.durumYazi = e.querySelector('span');
   k.uyari = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshBasicMaterial({ color: '#ff3b30' })); k.uyari.visible = false; sahne.add(k.uyari);
   k.bardak = new THREE.Group(); k.bardak.add(cayBardagi()); k.bardak.scale.setScalar(100); k.bardak.position.set(0, -6, 4); k.sagEl.add(k.bardak); k.bardak.visible = false;
@@ -534,24 +572,34 @@ async function ustOynat(k, ad, gecis = 0.5) {
 }
 
 /* ---- kadro ---- */
+const DEPT_UYE = { yonetim: ['mudur', 'yard'], urun: ['avci', 'katalog'], icerik: ['metin', 'story', 'tasarim'], yayin: ['kalite', 'yayinci', 'analist'], video: ['kurgu', 'altyazi', 'kapak'] };
+window.__departmanlar = () => Object.fromEntries(Object.entries(DEPT_UYE).map(([d, l]) => [DEPT[d].ad, l]));
 const KADRO = [
   { id: 'mudur', ad: 'Müdür', model: 'Business_Male_02', masa: [3.0, 1.62] },
   { id: 'yard', ad: 'Müdür Yardımcısı', model: 'Business_Female_04', masa: [14.4, SIRA1 - 0.78] },
-  { id: 'kalite', ad: 'Kalite Kontrol', model: 'Business_Male_03', masa: [11.4, SIRA1 - 0.78] },
+  // ÜRÜN
   { id: 'avci', ad: 'Ürün Avcısı', model: 'Business_Male_06', masa: [2.4, SIRA1 - 0.78] },
   { id: 'katalog', ad: 'Katalog Uzmanı', model: 'Business_Female_03', masa: [5.4, SIRA1 - 0.78] },
-  { id: 'metin', ad: 'Metin Yazarı', model: 'Business_Male_01', masa: [8.4, SIRA1 - 0.78] },
-  { id: 'story', ad: 'Story Yazarı', model: 'Business_Female_02', masa: [2.4, SIRA2 - 0.78] },
-  { id: 'tasarim', ad: 'Tasarımcı', model: 'Business_Female_01', masa: [5.4, SIRA2 - 0.78] },
-  { id: 'yayinci', ad: 'Yayıncı', model: 'Business_Male_05', masa: [8.4, SIRA2 - 0.78] },
+  // YAYIN & KALİTE
+  { id: 'kalite', ad: 'Kalite Kontrol', model: 'Business_Male_03', masa: [8.4, SIRA1 - 0.78] },
+  { id: 'yayinci', ad: 'Yayıncı', model: 'Business_Male_05', masa: [11.4, SIRA1 - 0.78] },
   { id: 'analist', ad: 'Analist', model: 'Business_Male_04', masa: [11.4, SIRA2 - 0.78] },
+  // İÇERİK
+  { id: 'metin', ad: 'Metin Yazarı', model: 'Business_Male_01', masa: [2.4, SIRA2 - 0.78] },
+  { id: 'story', ad: 'Story Yazarı', model: 'Business_Female_02', masa: [5.4, SIRA2 - 0.78] },
+  { id: 'tasarim', ad: 'Tasarımcı', model: 'Business_Female_01', masa: [8.4, SIRA2 - 0.78] },
+  // VİDEO (stüdyo odası)
+  { id: 'kurgu', ad: 'Kurgucu', model: 'Business_Male_05', masa: [VIDEO_X[0], 10.3 - 0.78] },
+  { id: 'altyazi', ad: 'Altyazı Yazarı', model: 'Business_Female_03', masa: [VIDEO_X[1], 10.3 - 0.78] },
+  { id: 'kapak', ad: 'Kapak Tasarımcısı', model: 'Business_Male_03', masa: [VIDEO_X[2], 10.3 - 0.78] },
   { id: 'cayci', ad: 'Çaycı', model: 'Business_Male_07', ev: [20.6, 1.3, Math.PI] },
   { id: 'guv1', ad: 'Güvenlik', model: 'Security_Male_01', ev: [25.2, 11.5, -Math.PI / 2] },
   { id: 'guv2', ad: 'Güvenlik', model: 'Security_Female_01', ev: [25.2, 14.5, -Math.PI / 2] }
 ];
 const ISLER = { mudur: ['Ekibe iş dağıtıyor', 'Raporları okuyor'], yard: ['Ekibi izliyor', 'Takılan işi kontrol ediyor'], kalite: ['İçerikleri kontrol ediyor'], avci: ['Siteyi tarıyor', 'Yeni ürün arıyor'],
   katalog: ['Model varyantlarını eşliyor'], metin: ['Gönderi metni yazıyor', 'Hashtag seçiyor'], story: ['Story yazıyor', 'Günün story planı'], tasarim: ['Kapak tasarlıyor', 'Fotoğraf seçiyor'],
-  yayinci: ['Paylaşım saatlerini planlıyor'], analist: ['Günün raporunu hazırlıyor'], cayci: ['Çay demliyor'], guv1: ['Kapıda nöbette'], guv2: ['Kapıda nöbette'] };
+  yayinci: ['Paylaşım saatlerini planlıyor'], analist: ['Günün raporunu hazırlıyor'],
+  kurgu: ['Videoyu kesiyor', 'Müzik ekliyor', 'Reels kurguluyor'], altyazi: ['Altyazı yazıyor', 'Reels açıklaması yazıyor'], kapak: ['Reels kapağı tasarlıyor'], cayci: ['Çay demliyor'], guv1: ['Kapıda nöbette'], guv2: ['Kapıda nöbette'] };
 const EKIP = {};
 /* ---- canlı veri: ofis ekranı postMessage ile ajanların gerçek durumunu gönderir ---- */
 const CANLI = {};   // id -> {durum: idle|work|wait|err, is}
@@ -580,20 +628,23 @@ const _hedef = new THREE.Vector3();
 const KORIDOR = { kuzey: 6.0, orta: 9.15, guney: 12.4 };
 function yolBul(a, b) {
   // a, b: [x, z]. Bölgeler: oda (z<5, x<13), mutfak (x>16.6, z<6.5), ofis (diğer)
-  const bolge = ([x, z]) => (x < 13 && z < 5.05) ? (x < 6.2 ? 'mudur' : 'toplanti') : (x > 16.6 && z < 6.5) ? 'mutfak' : 'ofis';
+  const bolge = ([x, z]) => (x < 13 && z < 5.05) ? (x < 6.2 ? 'mudur' : 'toplanti') : (x > 16.6 && z < 6.5) ? 'mutfak'
+    : (x > STD.x0 && x < STD.x1 && z > STD.z0 && z < STD.z1) ? 'video' : 'ofis';
   // odadan koridora çıkış noktaları (kişinin yanından kapıya doğru sıralı)
   const cik = p => { const bo = bolge(p);
     if (bo === 'mudur') return [[4.6, Math.min(p[1], 1.7)], [4.6, 4.2], [4.6, 5.6]];
     if (bo === 'toplanti') return p[1] < 2.6 ? [[p[0], 0.9], [12.4, 0.9], [12.4, 4.2], [9.5, 4.2], [9.5, 5.6]] : [[9.5, 4.2], [9.5, 5.6]];
+    if (bo === 'video') return [[p[0], STD.kapiZ], [STD.x0 + 0.5, STD.kapiZ], [STD.x0 - 0.6, STD.kapiZ]];
     if (bo === 'mutfak') return p[1] < 3 ? [[18.2, 2.0], [17.6, 4.05], [16.0, 4.05], [15.8, KORIDOR.kuzey]] : [[p[0], 5.4], [18.6, 5.4], [17.6, 4.05], [16.0, 4.05], [15.8, KORIDOR.kuzey]];
     return []; };
   const koridorZ = ([x, z]) => z < 8.5 ? KORIDOR.kuzey : z < 11 ? KORIDOR.orta : KORIDOR.guney;
   const yol = [];
   const ac = cik(a); yol.push(...ac);
   const basla = ac.length ? ac[ac.length - 1] : a, bit = cik(b).reverse(), son = bit.length ? bit[0] : b;
-  const ka = bolge(a) === 'ofis' ? koridorZ(a) : KORIDOR.kuzey, kb = bolge(b) === 'ofis' ? koridorZ(b) : KORIDOR.kuzey;
+  const kor = p => bolge(p) === 'ofis' ? koridorZ(p) : bolge(p) === 'video' ? KORIDOR.orta : KORIDOR.kuzey;
+  const ka = kor(a), kb = kor(b);
   if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.35) return [b];
-  if (bolge(a) === bolge(b) && bolge(a) !== 'ofis') { const ic = cik(b); return bolge(b) === 'mutfak' || bolge(b) === 'toplanti' ? [ic[0], b] : [b]; }
+  if (bolge(a) === bolge(b) && bolge(a) !== 'ofis') { const ic = cik(b); return bolge(b) === 'mutfak' || bolge(b) === 'toplanti' || bolge(b) === 'video' ? [ic[0], b] : [b]; }
   if (bolge(a) === 'ofis' && b[0] < 1.6 && a[0] < 1.6) { yol.push(b); return yol; }
   yol.push([basla[0], ka]);
   if (ka !== kb) { const gecit = [1.15, 15.8].sort((g1, g2) => (Math.abs(g1 - basla[0]) + Math.abs(g1 - son[0])) - (Math.abs(g2 - basla[0]) + Math.abs(g2 - son[0])))[0]; yol.push([gecit, ka], [gecit, kb]); }
