@@ -54,6 +54,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
     var o = Math.max(w / img.width, h / img.height), sw = w / o, sh = h / o;
     c.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
   }
+  var MARKALAR = ['Karl Lagerfeld', 'Pitaka', 'Raptic', 'Benks', 'Wiwu', 'Go Des', 'Lenyes', 'Vendens', 'Skinarma', 'Recci', 'Guess', 'Lacoste', 'BMW', 'Mercedes', 'Ferrari', 'Porsche', 'TUMI', 'Ugreen', 'Baseus', 'Anker'];
+  function markaBul(t) { t = String(t || '').toLocaleLowerCase('tr'); for (var i = 0; i < MARKALAR.length; i++) if (t.indexOf(MARKALAR[i].toLocaleLowerCase('tr')) > -1) return MARKALAR[i]; return ''; }
   function yuvarlak(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   // Gönderi → tek 1080x1920 görsel: üstte kapak, altında ürünün diğer fotoğrafları
   function kolaj(o) {
@@ -67,14 +69,25 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
       var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
       var c = cv.getContext('2d');
       c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1080, 1920);
-      // kapağın altındaki siyah "Bilgi ve sipariş için DM'den yazın" şeridi alınmaz (şablonda alttan %7,75)
-      var KH = Math.round(1080 * (r[0].height * 0.9225) / r[0].width);
-      c.drawImage(r[0], 0, 0, r[0].width, r[0].height * 0.9225, 0, 0, 1080, KH);
-      var f = r.slice(1), n = f.length;
+      // Kapak: alttaki siyah "DM'den yazın" şeridi ve boşluk kırpılır (şablonda yazılar %90'da biter)
+      var K = r[0], o_ = 1080 / K.width, KH = Math.round(K.height * 0.9 * o_);
+      var f = r.slice(1), n = f.length, g = 24;
+      var kw = n ? Math.floor((1080 - g * (n + 1)) / n) : 0; if (n === 1) kw = 330;
+      var kh = n ? Math.round(kw * 1.25) : 0, ara = n ? 30 : 0;
+      var ust = Math.max(0, Math.round((1920 - KH - ara - kh) / 2));
+      c.drawImage(K, 0, 0, K.width, K.height * 0.9, 0, ust, 1080, KH);
+      // logonun altına marka
+      var marka = markaBul(o.alt + ' ' + o.baslik);
+      if (marka) {
+        var mx = 225 * o_, my = ust + 262 * o_, boy = 34;
+        c.font = '800 ' + boy + 'px -apple-system, Segoe UI, Roboto, sans-serif';
+        while (c.measureText(marka.toUpperCase()).width > 300 * o_ && boy > 18) { boy -= 2; c.font = '800 ' + boy + 'px -apple-system, Segoe UI, Roboto, sans-serif'; }
+        c.fillStyle = '#e30613'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(marka.toUpperCase(), mx, my);
+      }
+      // yazının hemen altına diğer renkler
       if (n) {
-        var g = 24, kw = Math.floor((1080 - g * (n + 1)) / n), kh = Math.min(Math.round(kw * 1.25), 1920 - KH - 60), y = KH + Math.round((1920 - KH - kh) / 2);
-        if (n === 1) { kw = 330; kh = 412; }
-        var x0 = Math.round((1080 - (kw * n + g * (n - 1))) / 2);
+        var y = ust + KH + ara, x0 = Math.round((1080 - (kw * n + g * (n - 1))) / 2);
         f.forEach(function (img, i) {
           var x = x0 + i * (kw + g);
           c.save(); yuvarlak(c, x, y, kw, kh, 22); c.clip();
