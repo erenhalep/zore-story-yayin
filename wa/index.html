@@ -67,10 +67,12 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
       var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
       var c = cv.getContext('2d');
       c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1080, 1920);
-      sigdir(c, r[0], 0, 0, 1080, 1350);
+      // kapağın altındaki siyah "Bilgi ve sipariş için DM'den yazın" şeridi alınmaz (şablonda alttan %7,75)
+      var KH = Math.round(1080 * (r[0].height * 0.9225) / r[0].width);
+      c.drawImage(r[0], 0, 0, r[0].width, r[0].height * 0.9225, 0, 0, 1080, KH);
       var f = r.slice(1), n = f.length;
       if (n) {
-        var g = 24, kw = Math.floor((1080 - g * (n + 1)) / n), kh = Math.min(Math.round(kw * 1.25), 420), y = 1350 + Math.round((1920 - 1350 - kh) / 2);
+        var g = 24, kw = Math.floor((1080 - g * (n + 1)) / n), kh = Math.min(Math.round(kw * 1.25), 1920 - KH - 60), y = KH + Math.round((1920 - KH - kh) / 2);
         if (n === 1) { kw = 330; kh = 412; }
         var x0 = Math.round((1080 - (kw * n + g * (n - 1))) / 2);
         f.forEach(function (img, i) {
@@ -107,14 +109,22 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
       ? '<video src="' + ilk.yol + '#t=0.5" muted playsinline preload="metadata"></video>'
       : '<img src="' + ilk.yol + '" loading="lazy" alt="">';
     k.innerHTML = '<div class="on">' + on + '' + '</div>' +
-      '<div><span class="etiket' + (o.tur === 'gonderi' ? ' g' : '') + '">' + (o.tur === 'story' ? 'Story · ' + saat(o.zaman) : 'Gönderi') + '</span>' +
+      '<div><span class="etiket' + (o.tur === 'gonderi' ? ' g' : '') + '">' + (o.tur === 'story' ? 'Story' : 'Gönderi') + ' · ' + saat(o.zaman) + '</span>' +
       '<b>' + esc(o.baslik) + '</b><small>' + esc(o.alt).slice(0, 90) + '</small>' +
       '<button class="btn" type="button">' + (paylasildi(o.id) ? 'Paylaşıldı ✓ (tekrar paylaş)' : 'Durumda Paylaş') + '</button>' +
       '<div class="yedek" hidden></div></div>';
     var btn = k.querySelector('.btn');
+    var acilis = new Date(o.zaman).getTime();
+    function kilit() {
+      var kalan = acilis - Date.now();
+      if (kalan > 0) { btn.disabled = true; btn.textContent = saat(o.zaman) + '\'de açılır'; setTimeout(kilit, Math.min(kalan + 500, 60000)); }
+      else if (btn.disabled && /açılır/.test(btn.textContent)) { btn.disabled = false; btn.textContent = paylasildi(o.id) ? 'Paylaşıldı ✓ (tekrar paylaş)' : 'Durumda Paylaş'; }
+    }
     // dosyaları önceden indir: iPhone paylaş menüsünü ancak dokunuşa hemen yanıt verirsek açıyor
     new IntersectionObserver(function (e, ob) { if (e[0].isIntersecting) { ob.disconnect(); dosyalariHazirla(o).then(function () { if (kolajlar[o.id]) { k.querySelector('.on').innerHTML = '<img src="' + kolajlar[o.id].adres + '" alt="">'; } }).catch(function () {}); } }).observe(k);
+    kilit();
     btn.addEventListener('click', function () {
+      if (Date.now() < acilis) return;
       var f = hazir[o.id];
       if (!f) { btn.disabled = true; btn.textContent = 'Hazırlanıyor…'; dosyalariHazirla(o).then(function () { btn.disabled = false; btn.textContent = 'Hazır — tekrar dokun'; }).catch(function () { btn.disabled = false; btn.textContent = 'Yüklenemedi, tekrar dene'; }); return; }
       if (navigator.canShare && navigator.canShare({ files: f })) {
@@ -132,7 +142,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
     var o = (l.ogeler || []);
     M.innerHTML = '';
     if (!o.length) { M.innerHTML = '<p class="bos">Şu an paylaşılacak onaylı içerik yok.</p>'; return; }
-    M.insertAdjacentHTML('beforeend', '<p class="ipucu">Paylaştıkların soluk görünür. Gönderiler tek görsel olarak gider: üstte kapak, altında ürünün diğer fotoğrafları.</p>');
+    M.insertAdjacentHTML('beforeend', '<p class="ipucu">Her içerik Instagram\'daki saatinde açılır. Paylaştıkların soluk görünür. Gönderiler tek görsel olarak gider: üstte kapak, altında ürünün diğer fotoğrafları.</p>');
     var son = '';
     o.forEach(function (x) {
       var g = gun(x.zaman);
