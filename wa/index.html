@@ -27,6 +27,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
 .kart.ok .btn{background:#e5e7eb;color:var(--ink)}
 .bos{text-align:center;color:var(--mut);padding:40px 10px}
 .ipucu{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;color:var(--mut);font-size:13px}
+.red{margin-top:8px;width:100%;border:1px solid #fca5a5;background:#fff;color:#dc2626;border-radius:12px;padding:9px;font:600 14px/1 inherit;cursor:pointer}
 .yedek{margin-top:8px;font-size:13px}.yedek a{color:var(--teal);margin-right:10px}
 </style>
 </head>
@@ -36,6 +37,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
 <script>
 (function () {
   var M = document.getElementById('m');
+  var OFIS = 'https://script.google.com/macros/s/AKfycbz97_YPWxFR1YCTkKTZ_67a6329fSrzVSq_JDhCiFWqKgrkv4ZEA_iP8eruI614O84k/exec';
+  function reddedildi(id) { try { return localStorage.getItem('wa_red_' + id) === '1'; } catch (e) { return false; } }
   var hazir = {}, kolajlar = {};   // id -> File[]
   function paylasildi(id) { try { return localStorage.getItem('wa_' + id) === '1'; } catch (e) { return false; } }
   function isaretle(id) { try { localStorage.setItem('wa_' + id, '1'); } catch (e) {} }
@@ -122,7 +125,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
       '<div><span class="etiket' + (o.tur === 'gonderi' ? ' g' : '') + '">' + (o.tur === 'story' ? 'Story' : 'Gönderi') + ' · ' + saat(o.zaman) + '</span>' +
       '<b>' + esc(o.baslik) + '</b><small>' + esc(o.alt).slice(0, 90) + '</small>' +
       '<button class="btn" type="button">' + (paylasildi(o.id) ? 'Paylaşıldı ✓ (tekrar paylaş)' : 'Durumda Paylaş') + '</button>' +
-      '<div class="yedek" hidden></div></div>';
+      '<button class="red" type="button">Reddet</button><div class="yedek" hidden></div></div>';
     var btn = k.querySelector('.btn');
     var acilis = new Date(o.zaman).getTime();
     function kilit() {
@@ -133,6 +136,11 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
     // dosyalar önceden indirilir: iPhone paylaş menüsünü ancak dokunuşa hemen yanıt verirsek açıyor
     k._hazirla = function () { return dosyalariHazirla(o).then(function () { if (kolajlar[o.id]) { k.querySelector('.on').innerHTML = '<img src="' + kolajlar[o.id].adres + '" alt="">'; } }).catch(function () {}); };
     kilit();
+    k.querySelector('.red').addEventListener('click', function () {
+      try { localStorage.setItem('wa_red_' + o.id, '1'); } catch (e) {}
+      k.remove();
+      location.href = OFIS + '?wa_reddet=' + encodeURIComponent(o.id);   // ofise kaydedilir, WhatsApp sekmesi açılır
+    });
     btn.addEventListener('click', function () {
       if (Date.now() < acilis) return;
       var f = hazir[o.id];
@@ -149,7 +157,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
   }
 
   fetch('liste.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (l) {
-    var o = (l.ogeler || []);
+    var o = (l.ogeler || []).filter(function (x) { return !reddedildi(x.id); });
     M.innerHTML = '';
     if (!o.length) { M.innerHTML = '<p class="bos">Şu an paylaşılacak onaylı içerik yok.</p>'; return; }
     M.insertAdjacentHTML('beforeend', '<p class="ipucu">Her içerik Instagram\'daki saatinde açılır. Paylaştıkların soluk görünür. Gönderiler tek görsel olarak gider: üstte kapak, altında ürünün diğer fotoğrafları.</p>');
