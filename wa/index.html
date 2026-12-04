@@ -76,15 +76,12 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
       var kh = n ? Math.round(kw * 1.25) : 0, ara = n ? 30 : 0;
       var ust = Math.max(0, Math.round((1920 - KH - ara - kh) / 2));
       c.drawImage(K, 0, 0, K.width, K.height * 0.9, 0, ust, 1080, KH);
-      // logonun altına marka
-      var marka = markaBul(o.alt + ' ' + o.baslik);
-      if (marka) {
-        var mx = 225 * o_, my = ust + 262 * o_, boy = 34;
-        c.font = '800 ' + boy + 'px -apple-system, Segoe UI, Roboto, sans-serif';
-        while (c.measureText(marka.toUpperCase()).width > 300 * o_ && boy > 18) { boy -= 2; c.font = '800 ' + boy + 'px -apple-system, Segoe UI, Roboto, sans-serif'; }
-        c.fillStyle = '#e30613'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(marka.toUpperCase(), mx, my);
-      }
+      // logoyu sol üstten alıp üst ortaya taşı (şablonda logo: x 80-372, y 78-214)
+      var LX = 80 * o_, LY = ust + 78 * o_, LW = 292 * o_, LH = 136 * o_;
+      var px = c.getImageData(Math.round(30 * o_), Math.round(ust + 30 * o_), 1, 1).data;
+      c.fillStyle = 'rgb(' + px[0] + ',' + px[1] + ',' + px[2] + ')';
+      c.fillRect(LX - 4, LY - 4, LW + 8, LH + 8);
+      c.drawImage(K, 80, 78, 292, 136, (1080 - LW) / 2, LY, LW, LH);
       // yazının hemen altına diğer renkler
       if (n) {
         var y = ust + KH + ara, x0 = Math.round((1080 - (kw * n + g * (n - 1))) / 2);
