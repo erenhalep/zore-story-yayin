@@ -130,8 +130,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
       if (kalan > 0) { btn.disabled = true; btn.textContent = saat(o.zaman) + '\'de açılır'; setTimeout(kilit, Math.min(kalan + 500, 60000)); }
       else if (btn.disabled && /açılır/.test(btn.textContent)) { btn.disabled = false; btn.textContent = paylasildi(o.id) ? 'Paylaşıldı ✓ (tekrar paylaş)' : 'Durumda Paylaş'; }
     }
-    // dosyaları önceden indir: iPhone paylaş menüsünü ancak dokunuşa hemen yanıt verirsek açıyor
-    new IntersectionObserver(function (e, ob) { if (e[0].isIntersecting) { ob.disconnect(); dosyalariHazirla(o).then(function () { if (kolajlar[o.id]) { k.querySelector('.on').innerHTML = '<img src="' + kolajlar[o.id].adres + '" alt="">'; } }).catch(function () {}); } }).observe(k);
+    // dosyalar önceden indirilir: iPhone paylaş menüsünü ancak dokunuşa hemen yanıt verirsek açıyor
+    k._hazirla = function () { return dosyalariHazirla(o).then(function () { if (kolajlar[o.id]) { k.querySelector('.on').innerHTML = '<img src="' + kolajlar[o.id].adres + '" alt="">'; } }).catch(function () {}); };
     kilit();
     btn.addEventListener('click', function () {
       if (Date.now() < acilis) return;
@@ -159,6 +159,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
       if (g !== son) { M.insertAdjacentHTML('beforeend', '<h2>' + g + '</h2>'); son = g; }
       M.appendChild(kart(x));
     });
+    // hepsini sırayla önceden hazırla: dokununca paylaş menüsü hemen açılsın
+    [].slice.call(document.querySelectorAll('.kart')).reduce(function (p, k) { return p.then(k._hazirla); }, Promise.resolve());
     if (location.hash) { var h = document.getElementById(location.hash.slice(1)); if (h) h.scrollIntoView({ block: 'center' }); }
   }).catch(function () { M.innerHTML = '<p class="bos">Liste yüklenemedi. Birkaç dakika sonra tekrar dene.</p>'; });
 })();
