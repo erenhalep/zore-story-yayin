@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Zore Antalya — WhatsApp Durum</title>
+<style>
+:root{--teal:#0f766e;--wa:#25d366;--ink:#14213d;--mut:#6b7280;--line:#e5e7eb;--bg:#f6f7f9}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line);padding:14px 16px}
+header h1{margin:0;font-size:18px}header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+main{max-width:640px;margin:0 auto;padding:12px 12px 40px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:18px 4px 8px}
+.kart{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+.kart.ok{opacity:.55}
+.on{width:96px;height:170px;border-radius:10px;overflow:hidden;background:#eef0f3;position:relative}
+.on img,.on video{width:100%;height:100%;object-fit:cover;display:block}
+.on .say{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;border-radius:999px;padding:1px 8px}
+.etiket{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:#ecfdf5;color:var(--teal)}
+.etiket.g{background:#eff6ff;color:#1d4ed8}
+.kart b{display:block;margin:6px 0 2px;font-size:15px}
+.kart small{color:var(--mut);display:block}
+.btn{margin-top:10px;width:100%;border:0;border-radius:12px;padding:12px;font:600 15px/1 inherit;background:var(--wa);color:#fff;cursor:pointer}
+.btn[disabled]{background:#9ca3af}
+.kart.ok .btn{background:#e5e7eb;color:var(--ink)}
+.bos{text-align:center;color:var(--mut);padding:40px 10px}
+.ipucu{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;color:var(--mut);font-size:13px}
+.yedek{margin-top:8px;font-size:13px}.yedek a{color:var(--teal);margin-right:10px}
+</style>
+</head>
+<body>
+<header><h1>WhatsApp Durum</h1><p>Instagram'a onayladığın story ve gönderiler. "Durumda Paylaş" → WhatsApp → <b>Durumum</b>.</p></header>
+<main id="m"><p class="bos">Yükleniyor…</p></main>
+<script>
+(function () {
+  var M = document.getElementById('m');
+  var hazir = {};   // id -> File[]
+  function paylasildi(id) { try { return localStorage.getItem('wa_' + id) === '1'; } catch (e) { return false; } }
+  function isaretle(id) { try { localStorage.setItem('wa_' + id, '1'); } catch (e) {} }
+  function gun(z) {
+    var d = new Date(z), b = new Date(); b.setHours(0, 0, 0, 0);
+    var f = Math.round((new Date(d).setHours(0, 0, 0, 0) - b) / 864e5);
+    return f === 0 ? 'Bugün' : f === -1 ? 'Dün' : f === 1 ? 'Yarın' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+  }
+  function saat(z) { return new Date(z).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
+  function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function dosyalariHazirla(o) {
+    if (hazir[o.id]) return Promise.resolve(hazir[o.id]);
+    return Promise.all(o.dosyalar.map(function (d, i) {
+      return fetch(d.yol).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) {
+        var uz = d.yol.split('.').pop();
+        return new File([b], 'zore-' + o.id + '-' + (i + 1) + '.' + uz, { type: b.type || (uz === 'mp4' ? 'video/mp4' : 'image/' + (uz === 'jpg' ? 'jpeg' : uz)) });
+      });
+    })).then(function (f) { hazir[o.id] = f; return f; });
+  }
+
+  function kart(o) {
+    var ilk = o.dosyalar[0], k = document.createElement('div');
+    k.className = 'kart' + (paylasildi(o.id) ? ' ok' : ''); k.id = o.id;
+    var on = ilk.tip === 'video'
+      ? '<video src="' + ilk.yol + '#t=0.5" muted playsinline preload="metadata"></video>'
+      : '<img src="' + ilk.yol + '" loading="lazy" alt="">';
+    k.innerHTML = '<div class="on">' + on + (o.dosyalar.length > 1 ? '<span class="say">' + o.dosyalar.length + ' görsel</span>' : '') + '</div>' +
+      '<div><span class="etiket' + (o.tur === 'gonderi' ? ' g' : '') + '">' + (o.tur === 'story' ? 'Story · ' + saat(o.zaman) : 'Gönderi') + '</span>' +
+      '<b>' + esc(o.baslik) + '</b><small>' + esc(o.alt).slice(0, 90) + '</small>' +
+      '<button class="btn" type="button">' + (paylasildi(o.id) ? 'Paylaşıldı ✓ (tekrar paylaş)' : 'Durumda Paylaş') + '</button>' +
+      '<div class="yedek" hidden></div></div>';
+    var btn = k.querySelector('.btn');
+    // dosyaları önceden indir: iPhone paylaş menüsünü ancak dokunuşa hemen yanıt verirsek açıyor
+    new IntersectionObserver(function (e, ob) { if (e[0].isIntersecting) { ob.disconnect(); dosyalariHazirla(o).catch(function () {}); } }).observe(k);
+    btn.addEventListener('click', function () {
+      var f = hazir[o.id];
+      if (!f) { btn.disabled = true; btn.textContent = 'Hazırlanıyor…'; dosyalariHazirla(o).then(function () { btn.disabled = false; btn.textContent = 'Hazır — tekrar dokun'; }).catch(function () { btn.disabled = false; btn.textContent = 'Yüklenemedi, tekrar dene'; }); return; }
+      if (navigator.canShare && navigator.canShare({ files: f })) {
+        navigator.share({ files: f }).then(function () { isaretle(o.id); k.classList.add('ok'); btn.textContent = 'Paylaşıldı ✓ (tekrar paylaş)'; }).catch(function () {});
+      } else {
+        var y = k.querySelector('.yedek'); y.hidden = false;
+        y.innerHTML = 'Bu tarayıcı doğrudan paylaşamıyor. Dosyayı kaydet, sonra WhatsApp\'ta Durum\'dan ekle: ' +
+          o.dosyalar.map(function (d, i) { return '<a href="' + d.yol + '" download>Dosya ' + (i + 1) + '</a>'; }).join('') + '<a href="whatsapp://">WhatsApp\'ı aç</a>';
+      }
+    });
+    return k;
+  }
+
+  fetch('liste.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (l) {
+    var o = (l.ogeler || []);
+    M.innerHTML = '';
+    if (!o.length) { M.innerHTML = '<p class="bos">Şu an paylaşılacak onaylı içerik yok.</p>'; return; }
+    M.insertAdjacentHTML('beforeend', '<p class="ipucu">Paylaştıkların soluk görünür. Gönderilerde tüm görseller birlikte gider; WhatsApp her birini ayrı durum yapar.</p>');
+    var son = '';
+    o.forEach(function (x) {
+      var g = gun(x.zaman);
+      if (g !== son) { M.insertAdjacentHTML('beforeend', '<h2>' + g + '</h2>'); son = g; }
+      M.appendChild(kart(x));
+    });
+    if (location.hash) { var h = document.getElementById(location.hash.slice(1)); if (h) h.scrollIntoView({ block: 'center' }); }
+  }).catch(function () { M.innerHTML = '<p class="bos">Liste yüklenemedi. Birkaç dakika sonra tekrar dene.</p>'; });
+})();
+</script>
+</body>
+</html>
