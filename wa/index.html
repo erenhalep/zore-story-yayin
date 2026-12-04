@@ -36,7 +36,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
 <script>
 (function () {
   var M = document.getElementById('m');
-  var hazir = {};   // id -> File[]
+  var hazir = {}, kolajlar = {};   // id -> File[]
   function paylasildi(id) { try { return localStorage.getItem('wa_' + id) === '1'; } catch (e) { return false; } }
   function isaretle(id) { try { localStorage.setItem('wa_' + id, '1'); } catch (e) {} }
   function gun(z) {
@@ -47,8 +47,51 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
   function saat(z) { return new Date(z).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  function resimYukle(yol) {
+    return new Promise(function (ok, hata) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = hata; i.src = yol; });
+  }
+  function sigdir(c, img, x, y, w, h) {   // kutuyu doldur (ortadan kırp)
+    var o = Math.max(w / img.width, h / img.height), sw = w / o, sh = h / o;
+    c.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+  }
+  function yuvarlak(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  // Gönderi → tek 1080x1920 görsel: üstte kapak, altında ürünün diğer fotoğrafları
+  function kolaj(o) {
+    if (kolajlar[o.id]) return Promise.resolve(kolajlar[o.id]);
+    // kapak + ürünün fotoğraflarından eşit aralıkla en fazla 4 tanesi (son "DM'den yazın" sayfası hariç)
+    var d = o.dosyalar, foto = d.length > 2 ? d.slice(1, -1) : d.slice(1), sec = [];
+    var adet = Math.min(4, foto.length);
+    for (var i = 0; i < adet; i++) sec.push(foto[Math.round(i * (foto.length - 1) / Math.max(1, adet - 1))]);
+    if (adet === 1) sec = [foto[0]];
+    return Promise.all([d[0]].concat(sec).map(function (x) { return resimYukle(x.yol); })).then(function (r) {
+      var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
+      var c = cv.getContext('2d');
+      c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1080, 1920);
+      sigdir(c, r[0], 0, 0, 1080, 1350);
+      var f = r.slice(1), n = f.length;
+      if (n) {
+        var g = 24, kw = Math.floor((1080 - g * (n + 1)) / n), kh = Math.min(Math.round(kw * 1.25), 420), y = 1350 + Math.round((1920 - 1350 - kh) / 2);
+        if (n === 1) { kw = 330; kh = 412; }
+        var x0 = Math.round((1080 - (kw * n + g * (n - 1))) / 2);
+        f.forEach(function (img, i) {
+          var x = x0 + i * (kw + g);
+          c.save(); yuvarlak(c, x, y, kw, kh, 22); c.clip();
+          sigdir(c, img, x, y, kw, Math.round(kh * 1.12));   // alttaki küçük logo şeridi kırpılır
+          c.restore();
+          c.strokeStyle = '#e5e7eb'; c.lineWidth = 2; yuvarlak(c, x, y, kw, kh, 22); c.stroke();
+        });
+      }
+      return new Promise(function (ok) { cv.toBlob(function (b) { ok(b); }, 'image/jpeg', 0.92); });
+    }).then(function (b) {
+      var f = [new File([b], 'zore-' + o.id + '.jpg', { type: 'image/jpeg' })];
+      kolajlar[o.id] = { dosya: f, adres: URL.createObjectURL(b) };
+      return kolajlar[o.id];
+    });
+  }
+
   function dosyalariHazirla(o) {
     if (hazir[o.id]) return Promise.resolve(hazir[o.id]);
+    if (o.tur === 'gonderi') return kolaj(o).then(function (k) { hazir[o.id] = k.dosya; return k.dosya; });
     return Promise.all(o.dosyalar.map(function (d, i) {
       return fetch(d.yol).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) {
         var uz = d.yol.split('.').pop();
@@ -63,14 +106,14 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
     var on = ilk.tip === 'video'
       ? '<video src="' + ilk.yol + '#t=0.5" muted playsinline preload="metadata"></video>'
       : '<img src="' + ilk.yol + '" loading="lazy" alt="">';
-    k.innerHTML = '<div class="on">' + on + (o.dosyalar.length > 1 ? '<span class="say">' + o.dosyalar.length + ' görsel</span>' : '') + '</div>' +
+    k.innerHTML = '<div class="on">' + on + '' + '</div>' +
       '<div><span class="etiket' + (o.tur === 'gonderi' ? ' g' : '') + '">' + (o.tur === 'story' ? 'Story · ' + saat(o.zaman) : 'Gönderi') + '</span>' +
       '<b>' + esc(o.baslik) + '</b><small>' + esc(o.alt).slice(0, 90) + '</small>' +
       '<button class="btn" type="button">' + (paylasildi(o.id) ? 'Paylaşıldı ✓ (tekrar paylaş)' : 'Durumda Paylaş') + '</button>' +
       '<div class="yedek" hidden></div></div>';
     var btn = k.querySelector('.btn');
     // dosyaları önceden indir: iPhone paylaş menüsünü ancak dokunuşa hemen yanıt verirsek açıyor
-    new IntersectionObserver(function (e, ob) { if (e[0].isIntersecting) { ob.disconnect(); dosyalariHazirla(o).catch(function () {}); } }).observe(k);
+    new IntersectionObserver(function (e, ob) { if (e[0].isIntersecting) { ob.disconnect(); dosyalariHazirla(o).then(function () { if (kolajlar[o.id]) { k.querySelector('.on').innerHTML = '<img src="' + kolajlar[o.id].adres + '" alt="">'; } }).catch(function () {}); } }).observe(k);
     btn.addEventListener('click', function () {
       var f = hazir[o.id];
       if (!f) { btn.disabled = true; btn.textContent = 'Hazırlanıyor…'; dosyalariHazirla(o).then(function () { btn.disabled = false; btn.textContent = 'Hazır — tekrar dokun'; }).catch(function () { btn.disabled = false; btn.textContent = 'Yüklenemedi, tekrar dene'; }); return; }
@@ -89,7 +132,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
     var o = (l.ogeler || []);
     M.innerHTML = '';
     if (!o.length) { M.innerHTML = '<p class="bos">Şu an paylaşılacak onaylı içerik yok.</p>'; return; }
-    M.insertAdjacentHTML('beforeend', '<p class="ipucu">Paylaştıkların soluk görünür. Gönderilerde tüm görseller birlikte gider; WhatsApp her birini ayrı durum yapar.</p>');
+    M.insertAdjacentHTML('beforeend', '<p class="ipucu">Paylaştıkların soluk görünür. Gönderiler tek görsel olarak gider: üstte kapak, altında ürünün diğer fotoğrafları.</p>');
     var son = '';
     o.forEach(function (x) {
       var g = gun(x.zaman);
