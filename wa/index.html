@@ -15,6 +15,7 @@ main{max-width:640px;margin:0 auto;padding:12px 12px 40px}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:18px 4px 8px}
 .kart{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
 .kart.ok{opacity:.55}
+.kart.sec{border:2px solid var(--wa);box-shadow:0 0 0 4px rgba(37,211,102,.18)}
 .on{width:96px;height:170px;border-radius:10px;overflow:hidden;background:#eef0f3;position:relative}
 .on img,.on video{width:100%;height:100%;object-fit:cover;display:block}
 .on .say{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;border-radius:999px;padding:1px 8px}
@@ -168,9 +169,9 @@ details#paylasilanlar{margin-top:20px}details#paylasilanlar summary{cursor:point
   }
 
   fetch('liste.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (l) {
-    var o = (l.ogeler || []).filter(function (x) { return x.onay && !reddedildi(x.id); });   // sadece Ofis'te onaylananlar
+    var o = (l.ogeler || []).filter(function (x) { return !reddedildi(x.id); });   // Instagram'a onaylı her içerik (ayrı WhatsApp onayı yok)
     M.innerHTML = '';
-    if (!o.length) { M.innerHTML = '<p class="bos">Paylaşılacak içerik yok. Ofis\'teki WhatsApp sekmesinden onayladıkların burada görünür.</p>'; return; }
+    if (!o.length) { M.innerHTML = '<p class="bos">Paylaşılacak içerik yok. Instagram\'a onayladığın story ve gönderiler burada görünür.</p>'; return; }
     M.insertAdjacentHTML('beforeend', '<p class="ipucu">Her içerik Instagram\'daki saatinde açılır. Paylaştıkların listeden kalkar, en alttaki "Paylaşılanlar" bölümünde durur. Gönderiler tek görsel olarak gider: üstte kapak, altında ürünün diğer fotoğrafları.</p>');
     var son = '', bekleyenler = o.filter(function (x) { return !paylasildi(x.id); }), paylasilan = o.filter(function (x) { return paylasildi(x.id); });
     if (!bekleyenler.length) M.insertAdjacentHTML('beforeend', '<p class="bos">Paylaşılacak içerik kalmadı.</p>');
@@ -184,7 +185,7 @@ details#paylasilanlar{margin-top:20px}details#paylasilanlar summary{cursor:point
     paylasilan.forEach(function (x) { d.querySelector('.ic').appendChild(kart(x)); });
     // paylaşılmamışları sırayla önceden hazırla: dokununca paylaş menüsü hemen açılsın
     [].slice.call(document.querySelectorAll('#m > .kart')).reduce(function (p, k) { return p.then(k._hazirla); }, Promise.resolve());
-    if (location.hash) { var h = document.getElementById(location.hash.slice(1)); if (h) h.scrollIntoView({ block: 'center' }); }
+    if (location.hash) { var h = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (h) { h.classList.add('sec'); if (h.parentNode.tagName === 'DIV' && h.closest('details')) h.closest('details').open = true; h.scrollIntoView({ block: 'center' }); if (h._hazirla) h._hazirla(); } }
   }).catch(function () { M.innerHTML = '<p class="bos">Liste yüklenemedi. Birkaç dakika sonra tekrar dene.</p>'; });
 })();
 </script>
