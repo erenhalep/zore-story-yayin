@@ -623,7 +623,7 @@ async function insan(o) {
   m.traverse(n => { if (n.isBone && /R.?Hand$/i.test(n.name)) k.sagEl = n; });
   const d = DEPT[o.dept] || DEPT.destek;
   k.et = etiket(o.ad, d[1], kok, 2.0); k.et.b.onclick = () => kartAc(k.id);
-  k.bardak = new THREE.Mesh(silindir(0.035, 0.03, 0.09, 12), BARDAK); k.bardak.scale.setScalar(100); k.bardak.position.set(0, -6, 4); if (k.sagEl) k.sagEl.add(k.bardak); k.bardak.visible = false;
+  k.bardak = new THREE.Mesh(silindir(0.035, 0.03, 0.09, 12), BARDAK.clone()); k.bardak.scale.setScalar(100); k.bardak.position.set(0, -6, 4); if (k.sagEl) k.sagEl.add(k.bardak); k.bardak.visible = false;
   k.koli = new THREE.Mesh(KOLI_GEO, mat('#c89b62')); k.koli.position.set(0, 1.05, 0.36); k.koli.visible = false; kok.add(k.koli);
   k.uyari = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), new THREE.MeshBasicMaterial({ color: '#ff3b30' })); k.uyari.position.y = 2.15; k.uyari.visible = false; kok.add(k.uyari);
   KISI[o.id] = k; KISILER.push(k); return k;
@@ -712,10 +712,10 @@ function don(k, h, dt) { let f = h - k.kok.rotation.y; f = Math.atan2(Math.sin(f
 function isle(k, dt) {
   if (!k.adim) sonraki(k); const a = k.adim; if (!a) return;
   if (a.bas) { a.bas = false; a.t0 = 0; a.i = 0;
-    if (a.t === 'git') { oynat(k, 'walk_neutral_01', 0.3); if (a.not != null) yaz(k, a.not); k.bardak.visible = false; k.kat = a.kat; k.cikis = null; k.yer = null; }
+    if (a.t === 'git') { oynat(k, 'walk_neutral_01', 0.3); if (a.not != null) yaz(k, a.not); if (!k.tasi) { k.bardak.visible = false; k.icecekT = 0; } k.kat = a.kat; k.cikis = null; k.yer = null; }
     else if (a.t === 'poz') { const y = a.yer; k.yer = y; k.cikis = y.yol; k.kat = y.kat; a.sure = a.sure ?? y.sure ?? Infinity;
       if (y.wc != null) { a.wc = y.wc; }
-      oynat(k, y.anim || (y.poz === 'otur' ? OTUR_ANIM[0] : 'idle_neutral_01'), 0.6); k.bardak.visible = !!y.bardak;
+      oynat(k, y.anim || (y.poz === 'otur' ? OTUR_ANIM[0] : 'idle_neutral_01'), 0.6); k.bardak.visible = !!y.bardak || !!k.tasi || k.icecekT > 0;
       if (a.not != null) yaz(k, a.not); else if (y.masada) yaz(k, isYazi(k)); else yaz(k, yerNot(y)); }
     else if (a.t === 'merdiven') { a.s = 0.15; a.asama = 0; yaz(k, a.not); }
     else if (a.t === 'asansor') { a.r = asansorIste(k, a.from, a.to); oynat(k, 'idle_neutral_01', 0.4); yaz(k, 'Asansör bekliyor'); }
@@ -774,7 +774,7 @@ function hedefBul(k, dk) {   // kişinin şu an olması gereken yer (yoksa null 
   return YER[k.o.masa];
 }
 function hemenYerlestir(k, y) {   // zaman atlamasında: kişiyi doğrudan yerine koy
-  planla(k, []); k.ozelGorev = null; k.gelisYolda = false; k.gidiyor = false; k.koli.visible = false; k.uyari.visible = false;
+  planla(k, []); k.ozelGorev = null; k.servis = null; k.tasi = false; k.icecekT = 0; k.bardak.visible = false; k.gelisYolda = false; k.gidiyor = false; k.koli.visible = false; k.uyari.visible = false;
   if (!y) { k.evde = true; k.kok.visible = false; k.cikis = null; k.yer = null; k.hedefYer = null; return; }
   k.evde = false; k.kok.visible = true; k.kat = y.kat; k.kok.position.set(y.x, y.kat * H + (y.dy || 0), y.z); k.kok.rotation.y = y.yon; k.hedefYer = y;
   planla(k, [{ t: 'poz', yer: y }]);
@@ -782,7 +782,7 @@ function hemenYerlestir(k, y) {   // zaman atlamasında: kişiyi doğrudan yerin
 function yerlestir() {
   const dk = dakika();
   KISILER.forEach(k => { k.mola = null; if (k.id === 'kurye') return; hemenYerlestir(k, hedefBul(k, dk)); if (k.o.arabaObj) { if (!k.evde) parkEt(k.o.arabaObj); else { k.o.arabaObj.g.visible = false; k.o.arabaObj.durum = 'yok'; k.o.arabaObj.sur = null; } } });
-  DEVRIYE.sira = 0; DEVRIYE.aktif = null; ASN.istek = []; otobusGelen.length = 0; otobusBekleyen.length = 0;
+  DEVRIYE.sira = 0; DEVRIYE.aktif = null; ASN.istek = []; SIPARIS.length = 0; otobusGelen.length = 0; otobusBekleyen.length = 0;
   if (KARGO.durum !== 'yok') { KARGO.durum = 'yok'; KARGO.sur = null; kargo.visible = false; } const ku = KISI.kurye; if (ku) { planla(ku, []); ku.evde = true; ku.kok.visible = false; ku.koli.visible = false; }
 }
 // otobüsle gelen/gidenler
@@ -875,6 +875,39 @@ function urunAlsin() { const u = ['avci', 'katalog', 'n_urun'].map(i => KISI[i])
 function koliBirak(k) { if (!k.koli.visible || !k.yer || !k.yer.koli) return; k.koli.visible = false; const y = k.yer; const n = KOLI_YIGIN.filter(b => b.y === y).length;
   if (n < 3) { const b = parca(KOLI_GEO, '#c89b62', y.koli[0], y.kat * H + 0.18 + n * 0.36, y.koli[1]); KOLI_YIGIN.push({ y, b }); } k.bugun++; yaz(k, 'Yeni ürünleri kataloğa ekliyor'); }
 
+/* ================= çay ve kahve servisi ================= */
+// çaycı çay ocağından (1. kat), barista lobi kafeden içecek hazırlayıp masalara götürür
+const ICECEK = { 'Çay': ['cayci', '#9c3d12'], 'Su': ['cayci', '#cfe8f5'], 'Limonata': ['cayci', '#f2d24b'], 'Ayran': ['cayci', '#f4f1e8'],
+  'Türk kahvesi': ['barista', '#3b2416'], 'Latte': ['barista', '#d9b48a'], 'Kapuçino': ['barista', '#c89f74'], 'Filtre kahve': ['barista', '#4a2f1d'], 'Sıcak çikolata': ['barista', '#5a3422'] };
+const SIPARIS = []; let siparisBekle = 8;
+function bardakRenk(k, ad) { k.bardak.material.color.set(ICECEK[ad] ? ICECEK[ad][1] : '#f7f3ea'); }
+function icecekVer(k, ad) { if (!(pozda(k) && k.yer && k.yer.masada)) return false; bardakRenk(k, ad); k.bardak.visible = true; k.icecekT = rnd(150, 300); k.icecekAd = ad; yaz(k, ad + ' içiyor'); return true; }
+function siparisGuncelle(dt) {
+  KISILER.forEach(k => { if (k.icecekT > 0) { k.icecekT -= dt; if (k.icecekT <= 0) { k.icecekT = 0; k.bardak.visible = false; if (pozda(k) && k.yer?.masada) yaz(k, isYazi(k)); } } });
+  siparisBekle -= dt;
+  if (siparisBekle <= 0) { siparisBekle = rnd(35, 90);
+    const ad = sec(Object.keys(ICECEK)), gar = KISI[ICECEK[ad][0]];
+    const adaylar = KISILER.filter(k => !k.evde && pozda(k) && k.yer?.masada && !(k.icecekT > 0) && !SIPARIS.some(s => s.k === k) && !KISILER.some(g => g.servis && g.servis.k === k));
+    if (gar && !gar.evde && adaylar.length && SIPARIS.filter(s => s.gar === gar).length < 3) SIPARIS.push({ k: sec(adaylar), ad, gar });
+  }
+  ['cayci', 'barista'].forEach(id => { const g = KISI[id]; if (!g || g.evde || g.servis || g.gidiyor) return;
+    if (!(pozda(g) && g.hedefYer === YER[g.o.masa])) return;
+    const i = SIPARIS.findIndex(s => s.gar === g); if (i < 0) return; servisBaslat(g, SIPARIS.splice(i, 1)[0]); });
+}
+function servisBaslat(g, s) {
+  const y = s.k.yer; if (!y || !y.yan || s.k.evde) return;
+  g.servis = s; const ocak = YER[g.o.masa];
+  const hedef = { ad: 'servis_' + s.k.id, kat: y.kat, x: y.yan[0], z: y.yan[1], yon: Math.atan2(y.x - y.yan[0], y.z - y.yan[1]), poz: 'dur', anim: 'gestic_talk_neutral_01', yol: y.yol.slice(0, -1).concat([y.yan]) };
+  g.hedefYer = hedef;
+  const r = rota(g, hedef, s.ad + ' götürüyor → ' + s.k.o.ad);
+  r[r.length - 1] = { t: 'poz', yer: hedef, sure: 4, not: s.ad + ' getirdi' };
+  planla(g, [{ t: 'dur', anim: 'idle_neutral_01', sure: rnd(6, 10), yon: ocak.yon, not: s.ad + ' hazırlıyor (' + s.k.o.ad + ')' },
+    { t: 'f', f: g => { g.tasi = true; bardakRenk(g, s.ad); g.bardak.visible = true; } },
+    ...r,
+    { t: 'f', f: g => { g.tasi = false; g.bardak.visible = false; if (!icecekVer(s.k, s.ad)) yaz(g, s.ad + ' masaya bıraktı'); } },
+    { t: 'f', f: g => { g.servis = null; g.hedefYer = null; } }]);
+}
+
 /* ================= zamanlayıcı ================= */
 let sonDk = -1;
 function zamanlayici(dt) {
@@ -911,11 +944,6 @@ function zamanlayici(dt) {
     if (bos(k)) { planla(k, rota(k, h, '')); return; }
     // masadayken ara sıra mola
     if (pozda(k) && h.masada && k.o.vardiya !== 'destek' && !k.uyari.visible && dkTam !== k.sonMolaDk && Math.random() < dt / 600) { k.sonMolaDk = dkTam; const m = molaSec(k); if (m) k.mola = m; }
-    if (k.id === 'cayci' && pozda(k) && Math.random() < dt / 400) { const hedef = sec(['avci', 'katalog', 'kalite', 'metin', 'story', 'tasarim', 'mudur'].map(i => KISI[i]).filter(o => o && !o.evde && pozda(o) && o.yer?.masada));
-      if (hedef) { const y = hedef.yer; const servis = { ad: 'cay_' + hedef.id, kat: y.kat, x: y.yan[0], z: y.yan[1], yon: Math.atan2(y.x - y.yan[0], y.z - y.yan[1]), poz: 'dur', anim: 'gestic_talk_neutral_01', yol: y.yol.slice(0, -1).concat([y.yan]), bardak: true };
-        k.hedefYer = servis; planla(k, [...rota(k, servis, 'Çay götürüyor'), { t: 'dur', sure: 0.1 }, { t: 'f', f: k => { k.hedefYer = servis; } }]); k.plan[k.plan.length - 3].sure = 5; k.plan[k.plan.length - 3].not = 'Çay ikram ediyor'; k.mola = null;
-        setTimeout(() => {}, 0); k.caySonra = true; } }
-    if (k.caySonra && bos(k)) { k.caySonra = false; k.hedefYer = null; }
   });
   if (dkTam !== sonDk) { sonDk = dkTam;
     if (dkTam > 10 * 60 && dkTam < 17 * 60 && dkTam % 50 === 17 && KARGO.durum === 'yok') kargoGelsin();
@@ -1065,6 +1093,7 @@ function adimAt(dt) {
   if (KARGO.sur) aracIlerlet(KARGO.sur, dt);
   const dk = dakika(); otobusGuncelle(dt, Math.floor(dk));
   trafikGuncelle(dt, (dk > 7.5 * 60 && dk < 10 * 60) || (dk > 17 * 60 && dk < 19.5 * 60) ? 2.2 : (dk > 23 * 60 || dk < 6 * 60) ? 0.3 : 1);
+  siparisGuncelle(dt);
   if (paylasimT > 0) { paylasimT -= dt; if (paylasimT <= 0 && paylasimEt) { etiketSil(paylasimEt); paylasimEt = null; } }
 }
 const SAHIP_ARABALAR = Object.values(SAHIP_ARABA);
