@@ -157,9 +157,9 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
   }
 
   fetch('liste.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (l) {
-    var o = (l.ogeler || []).filter(function (x) { return !reddedildi(x.id); });
+    var o = (l.ogeler || []).filter(function (x) { return x.onay && !reddedildi(x.id); });   // sadece Ofis'te onaylananlar
     M.innerHTML = '';
-    if (!o.length) { M.innerHTML = '<p class="bos">Şu an paylaşılacak onaylı içerik yok.</p>'; return; }
+    if (!o.length) { M.innerHTML = '<p class="bos">Paylaşılacak içerik yok. Ofis\'teki WhatsApp sekmesinden onayladıkların burada görünür.</p>'; return; }
     M.insertAdjacentHTML('beforeend', '<p class="ipucu">Her içerik Instagram\'daki saatinde açılır. Paylaştıkların soluk görünür. Gönderiler tek görsel olarak gider: üstte kapak, altında ürünün diğer fotoğrafları.</p>');
     var son = '';
     o.forEach(function (x) {
