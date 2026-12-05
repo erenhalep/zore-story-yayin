@@ -1016,7 +1016,7 @@ const GORUNUM = {
   orta: { ad: 'Ürün · Sosyal', p: [20, 1 * H + 3.0, 26], t: [11, 1 * H + 1.2, 6] },
   alt: { ad: 'Lobi', p: [20, 3.0, 26], t: [11, 1.2, 6] }
 };
-let hedefP = null, hedefT = null, takip = null;
+let hedefP = null, hedefT = null, takip = null, takipIlk = false;
 function git(ad, ani = true) { const g = GORUNUM[ad]; const dik = DIK(), s = dik && !g.dp ? 1.7 : 1; takip = null;
   const t = new THREE.Vector3(...(dik && g.dt ? g.dt : g.t)), p = new THREE.Vector3(...(dik && g.dp ? g.dp : g.p)).sub(t).multiplyScalar(s).add(t);
   if (!ani) { kamera.position.copy(p); kontrol.target.copy(t); hedefP = hedefT = null; } else { hedefP = p; hedefT = t; }
@@ -1053,7 +1053,7 @@ function kartYaz() { if (!secili) return; const k = secili, d = DEPT[k.o.dept] |
   document.getElementById('kVardiya').textContent = VARDIYA_AD[k.o.vardiya] || '—';
   document.getElementById('kBugun').textContent = (CANLI[k.id]?.bugun ?? k.bugun) + ''; }
 document.getElementById('kartKapat').onclick = () => { kart.classList.remove('acik'); secili = null; };
-document.getElementById('kGit').onclick = () => { if (secili && !secili.evde) { takip = secili; hedefP = null; } };
+document.getElementById('kGit').onclick = () => { if (secili && !secili.evde) { takip = secili; takipIlk = true; hedefP = null; } };
 const isinc = new THREE.Raycaster(), fare = new THREE.Vector2(); let basNokta = null;
 renderer.domElement.addEventListener('pointerdown', e => { basNokta = [e.clientX, e.clientY]; });
 renderer.domElement.addEventListener('pointerup', e => { if (!basNokta || Math.hypot(e.clientX - basNokta[0], e.clientY - basNokta[1]) > 6) return;
@@ -1103,8 +1103,13 @@ function kare() {
   const ham = saatS.getDelta(), dt = Math.min(ham, 0.05); kaliteAyarla(ham);
   if (hazir) { let kalan = dt * hiz; while (kalan > 0) { const s = Math.min(kalan, 0.1); adimAt(s); kalan -= s; } KISILER.forEach(k => { if (k.kok.visible) k.mx.update(dt * Math.min(hiz, 2)); }); }
   isikGuncelle(dt * Math.max(1, Math.min(hiz, 10)));
-  if (takip && takip.kok.visible) { v.copy(takip.kok.position); v.y += 1.2; const fark = v.clone().sub(kontrol.target); kontrol.target.add(fark.multiplyScalar(Math.min(1, dt * 3)));
-    const ist = v.clone().add(new THREE.Vector3(6, 4, 9)); kamera.position.lerp(ist, Math.min(1, dt * 2)); }
+  if (takip && takip.kok.visible) {   // kişiyi kendi katının içinden, göz hizasından izle (üst katın döşemesi görüşü kapatmasın)
+    const p = takip.kok.position, ic = !takip.disari, katY = ic ? takip.kat * H : 0;
+    v.set(p.x, (ic ? katY : p.y) + 1.1, p.z); kontrol.target.lerp(v, takipIlk ? 1 : Math.min(1, dt * 4));
+    // binanın içindeyse kamera aynı katta, yürüyen merdivenlerin (ön şerit, z>9) gerisinde durur
+    const ist = ic ? new THREE.Vector3(p.x + (p.x > 14 ? -2.4 : 2.4), katY + 2.3, p.z < 6.5 ? Math.min(p.z + (DIK() ? 5.5 : 4.5), 8.7) : p.z - 4.5)
+      : new THREE.Vector3(p.x + 3.2, p.y + 2.6, p.z + (DIK() ? 9.5 : 7.0));
+    kamera.position.lerp(ist, takipIlk ? 1 : Math.min(1, dt * 3)); takipIlk = false; }
   if (hedefP) { kamera.position.lerp(hedefP, Math.min(1, dt * 3)); kontrol.target.lerp(hedefT, Math.min(1, dt * 3)); if (kamera.position.distanceTo(hedefP) < 0.05) hedefP = hedefT = null; }
   kontrol.update();
   ETIKETLER.forEach(o => { let gorunur = o.hedef.visible !== false; v.copy(o.hedef.position); v.y += o.yuk;
