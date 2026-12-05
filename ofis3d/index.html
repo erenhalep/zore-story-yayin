@@ -45,7 +45,7 @@ html.gom .ust div{font-size:11px;padding:4px 9px}html.gom .bar button{min-height
 <body>
 <div id="sahne"></div>
 <div id="etiketler"></div>
-<div class="ust"><div id="durumYazi"><b>Zore Antalya Plaza</b></div><div id="havaYazi"></div></div>
+<div class="ust"><div id="durumYazi"><img src="varlik/logo.png" alt="Zore Antalya" style="height:18px;vertical-align:-4px"> Ofis</div><div id="havaYazi"></div></div>
 <div class="bar" id="bar"></div>
 <div class="panel" id="panel">
   <h3>Saat</h3>
@@ -58,7 +58,7 @@ html.gom .ust div{font-size:11px;padding:4px 9px}html.gom .bar button{min-height
 <div class="kart" id="kart"><button class="kapat" id="kartKapat" aria-label="Kapat">×</button><h2 id="kAd"></h2><div class="rol" id="kRol"></div>
   <dl><dt>Şu an</dt><dd id="kDurum"></dd><dt>Bulunduğu yer</dt><dd id="kYer"></dd><dt>Vardiya</dt><dd id="kVardiya"></dd><dt>Bugün biten iş</dt><dd id="kBugun"></dd></dl>
   <button class="git" id="kGit">Kamerayı götür</button></div>
-<div class="yukleniyor" id="yuk"><span>Zore Antalya Plaza açılıyor…</span><i><b id="yukb"></b></i></div>
+<div class="yukleniyor" id="yuk"><img src="varlik/logo.png" alt="Zore Antalya" style="height:56px"><span>Ofis açılıyor…</span><i><b id="yukb"></b></i></div>
 <script type="module">
 import * as THREE from './lib/three.module.js';
 import { OrbitControls } from './lib/OrbitControls.js';
@@ -111,6 +111,13 @@ function levha(t, w, h, x, y, z, ry = 0, eb, rx = 0) { const m = new THREE.Mesh(
 const rnd = (a, b) => a + Math.random() * (b - a);
 const sec = l => l[Math.random() * l.length | 0];
 function ozet(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+
+/* ================= Zore logosu ================= */
+const resim = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+const [LOGO, LOGO_B] = await Promise.all([resim('varlik/logo.png'), resim('varlik/logo_beyaz.png')]);
+// logoyu verilen yüksekliğe ölçekleyip (x, y) merkezine çizer
+function logoCiz(c, img, x, y, h) { if (!img) { c.fillStyle = '#fff'; c.font = `800 ${h * 0.5 | 0}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('zore', x, y); return h * 1.6; }
+  const w = h * img.width / img.height; c.drawImage(img, x - w / 2, y - h / 2, w, h); return w; }
 
 /* ================= sabitler ================= */
 const BW = 18, BD = 12, H = 3.4, KAT = 5;
@@ -269,13 +276,14 @@ TERAS.forEach(tx => { parca(silindir(0.5, 0.5, 0.05, 24), '#f3f0ea', tx, cepheH 
     parca(kutu(0.46, 0.06, 0.46), '#c9b79c', 0, 0.46, 0, g); parca(kutu(0.46, 0.45, 0.05), '#c9b79c', 0, 0.7, -0.22, g); parca(kutu(0.05, 0.45, 0.05), '#3b4248', 0, 0.22, 0, g); }); });
 [[1.2, 5.6], [13.0, 5.6], [13.0, 10.8], [16.5, 7.0]].forEach(([x, z]) => { parca(kutu(1.2, 0.5, 0.6), '#8a6a4a', x, cepheH + 0.25, z); [[0, 0], [0.3, 0.1], [-0.3, -0.1]].forEach(([a, b]) => parca(new THREE.IcosahedronGeometry(0.3, 1), '#4e9a57', x + a, cepheH + 0.75, z + b)); });
 // çatı tabelası (gece ışıklı)
-const tabelaT = yazili('ZORE ANTALYA OFİS', { w: 1024, h: 160, zemin: '#141414', renk: '#ffffff', font: '800 92px system-ui' });
+const tabelaT = tuval(1024, 160, (c, w, h) => { c.fillStyle = '#141414'; c.fillRect(0, 0, w, h); c.font = '800 84px system-ui'; const yw = c.measureText('OFİS').width, lw = 136 * LOGO_B.width / LOGO_B.height, top = lw + 40 + yw, x0 = (w - top) / 2;
+  logoCiz(c, LOGO_B, x0 + lw / 2, h / 2, 136); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText('OFİS', x0 + lw + 40, h / 2 + 6); });
 const TABELA_MAT = new THREE.MeshStandardMaterial({ map: tabelaT, emissive: '#ffffff', emissiveMap: tabelaT, emissiveIntensity: 0.1, roughness: 0.5 });
 parca(kutu(9.2, 1.6, 0.2), '#141414', BW / 2, cepheH + 2.9, 0.4); { const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.4), TABELA_MAT); m.position.set(BW / 2, cepheH + 2.9, 0.51); sahne.add(m); }
 [-3.5, 3.5].forEach(a => parca(kutu(0.12, 2.2, 0.12), CERCEVE, BW / 2 + a, cepheH + 1.1, 0.4));
 // giriş
 parca(kutu(2.6, 0.18, 3.4), '#2b3237', BW + 1.25, 3.0, 10);
-levha(yazili('ZORE ANTALYA', { w: 512, h: 96, zemin: '#141414', renk: '#ffffff', font: '800 54px system-ui' }), 2.4, 0.45, BW + 0.12, 2.6, 10, Math.PI / 2);
+levha(tuval(512, 96, (c, w, h) => { c.fillStyle = '#141414'; c.fillRect(0, 0, w, h); logoCiz(c, LOGO_B, w / 2, h / 2, 82); }), 2.4, 0.45, BW + 0.12, 2.6, 10, Math.PI / 2);
 parca(kutu(1.6, 0.02, 2.4), '#3b3b3b', BW + 0.9, 0.11, 10, null, false);
 
 /* ================= mobilya ================= */
@@ -315,11 +323,11 @@ const yer = (ad, k, x, z, yon, poz, anim, yol, ek = {}) => (YER[ad] = Object.ass
   parca(yuvarlakKutu(3.6, 1.1, 0.8, 0.1), '#f7f5f2', 10.8, 0.55, 6.6); parca(kutu(3.7, 0.06, 0.95), '#0f6e6a', 10.8, 1.12, 6.6);
   ETK('RESEPSİYON', '#0f6e6a', 10.8, 0.6, 7.02, 0, 1.6);
   parca(kutu(3.6, 3.0, 0.1), '#0f6e6a', 9.0, 1.6, 0.06);
-  const logoDuvar = levha(tuval(512, 256, (c, w, h) => { c.fillStyle = '#0f6e6a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '800 70px system-ui'; c.textAlign = 'center'; c.fillText('zore', w / 2, 120); c.font = '600 30px system-ui'; c.fillText('ANTALYA', w / 2, 170); }), 2.2, 1.1, 9.0, 1.9, 0.13);
+  const logoDuvar = levha(tuval(512, 256, (c, w, h) => { c.fillStyle = '#0f6e6a'; c.fillRect(0, 0, w, h); logoCiz(c, LOGO_B, w / 2, h / 2, 170); }), 2.2, 1.1, 9.0, 1.9, 0.13);
   // lobi kafe
   parca(kutu(4.2, 1.05, 0.6), '#3b2f2a', 15.3, 0.525, 1.25); parca(kutu(4.3, 0.06, 0.7), '#c9b79c', 15.3, 1.08, 1.25);
   parca(kutu(0.5, 0.45, 0.45), '#b8bec4', 14.2, 1.33, 1.2); parca(kutu(0.3, 0.3, 0.3), '#2b2b2b', 16.4, 1.26, 1.2);
-  levha(tuval(512, 256, (c, w, h) => { c.fillStyle = '#2b2320'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2b84b'; c.font = '800 54px system-ui'; c.fillText('ZORE KAFE', 30, 70); c.fillStyle = '#fff'; c.font = '500 30px system-ui';
+  levha(tuval(512, 256, (c, w, h) => { c.fillStyle = '#2b2320'; c.fillRect(0, 0, w, h); logoCiz(c, LOGO_B, 95, 55, 74); c.fillStyle = '#f2b84b'; c.font = '800 54px system-ui'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText('KAFE', 190, 75); c.fillStyle = '#fff'; c.font = '500 30px system-ui';
     [['Çay', '20'], ['Türk kahvesi', '60'], ['Latte', '85'], ['Su', '15']].forEach(([a, b], i) => { c.fillText(a, 30, 125 + i * 34); c.fillText(b + ' ₺', 400, 125 + i * 34); }); }), 2.4, 1.2, 15.3, 2.2, 0.08);
   [[14.0, 3.0], [16.6, 3.2]].forEach(([x, z]) => { parca(silindir(0.35, 0.35, 0.04, 18), '#f3f0ea', x, 1.05, z); parca(silindir(0.04, 0.04, 1.05, 8), '#3b4248', x, 0.52, z); });
   // bekleme
@@ -552,11 +560,8 @@ function trafikGuncelle(dt, yogun) {
 
 /* ---- kargo aracı (Zore logolu) ---- */
 const kargo = new THREE.Group(); sahne.add(kargo); kargo.visible = false;
-const logoImg = new Image();
-const vanYazi = tuval(1024, 300, (c, w, h) => { c.fillStyle = '#f5f6f7'; c.fillRect(0, 0, w, h); });
-logoImg.onload = () => { const c = vanYazi.userData.c.getContext('2d'); c.fillStyle = '#f5f6f7'; c.fillRect(0, 0, 1024, 300); c.drawImage(logoImg, 40, 30, 540, 240);
-  c.fillStyle = '#e8772e'; c.font = '900 64px system-ui'; c.fillText('KARGO', 640, 140); c.fillStyle = '#1d2a28'; c.font = '600 34px system-ui'; c.fillText('zoreaksesuar.com', 640, 200); vanYazi.needsUpdate = true; };
-logoImg.src = 'varlik/logo.png';
+const vanYazi = tuval(1024, 300, (c, w, h) => { c.fillStyle = '#f5f6f7'; c.fillRect(0, 0, w, h); logoCiz(c, LOGO, 310, 150, 240);
+  c.fillStyle = '#e8772e'; c.font = '900 64px system-ui'; c.textAlign = 'left'; c.fillText('KARGO', 640, 140); c.fillStyle = '#1d2a28'; c.font = '600 34px system-ui'; c.fillText('zoreaksesuar.com', 640, 200); });
 (() => { const g = new THREE.Group(); g.rotation.y = -Math.PI / 2; kargo.add(g);
   const BEYAZ = mat('#f5f6f7', 0.4, { metalness: 0.2 });
   parca(yuvarlakKutu(2.1, 2.2, 3.6, 0.08), BEYAZ, 0, 1.55, -0.9, g); parca(yuvarlakKutu(2.0, 1.4, 1.6, 0.2), BEYAZ, 0, 1.1, 1.75, g);
@@ -817,15 +822,30 @@ function devriyePlani(k) { const katlar = Math.random() < 0.3 ? [KAT, 4, 3, 2, 1
   return ad; }
 
 /* ================= olaylar: hata, servis, paylaşım, kargo ================= */
-const SERVIS = { kota: { kalan: 32, limit: 50 }, token: 'ok', bakiye: 'ok' };
+const SERVIS = { ig: 'ok', token: 'ok', bakiye: 'ok', paylasim: null };
 const servisEt = { hedef: new THREE.Object3D() }; servisEt.hedef.position.set(1.9, 0, 2.2); sahne.add(servisEt.hedef);
 servisEt.o = etiket('Sunucu odası', '#2b3237', servisEt.hedef, 2.9);
+const DURUM_AD = d => d === 'ok' ? 'iyi' : d === 'az' ? 'azalıyor' : 'bitti';
 function servisCiz() { const renk = d => d === 'bitti' ? '#ff3b30' : d === 'az' ? '#f2b84b' : '#4cc38a';
-  const kotaD = SERVIS.kota.kalan <= 0 ? 'bitti' : SERVIS.kota.kalan < 8 ? 'az' : 'ok';
-  [kotaD, SERVIS.token, SERVIS.bakiye].forEach((d, i) => RAF_LED[i].forEach(m => { m.color.set(renk(d)); m.emissive.set(renk(d)); }));
-  servisEt.o.yazi.textContent = `Instagram kota ${SERVIS.kota.kalan}/${SERVIS.kota.limit} · Token ${SERVIS.token === 'ok' ? 'iyi' : SERVIS.token === 'az' ? 'azalıyor' : 'bitti'} · OpenAI ${SERVIS.bakiye === 'ok' ? 'iyi' : SERVIS.bakiye === 'az' ? 'azalıyor' : 'bitti'}`;
-  servisEt.o.e.classList.toggle('hata', [kotaD, SERVIS.token, SERVIS.bakiye].includes('bitti'));
-  if ([kotaD, SERVIS.token, SERVIS.bakiye].includes('bitti')) amirGonder(YER.sunucu, 'Servisi kontrol ediyor', () => ![SERVIS.kota.kalan <= 0 ? 'bitti' : '', SERVIS.token, SERVIS.bakiye].includes('bitti'));
+  const l = [SERVIS.ig, SERVIS.token, SERVIS.bakiye];
+  l.forEach((d, i) => RAF_LED[i].forEach(m => { m.color.set(renk(d)); m.emissive.set(renk(d)); }));
+  servisEt.o.yazi.textContent = `Instagram ${SERVIS.ig === 'bitti' ? 'limit doldu' : SERVIS.ig === 'az' ? 'limite yakın' : 'iyi'}${SERVIS.paylasim != null ? ' (bugün ' + SERVIS.paylasim + ' paylaşım)' : ''} · Token ${DURUM_AD(SERVIS.token)} · OpenAI ${DURUM_AD(SERVIS.bakiye)}`;
+  servisEt.o.e.classList.toggle('hata', l.includes('bitti'));
+  if (l.includes('bitti')) amirGonder(YER.sunucu, 'Servisi kontrol ediyor', () => ![SERVIS.ig, SERVIS.token, SERVIS.bakiye].includes('bitti'));
+}
+// canlı ofisin ajan mesajlarından olay çıkarır (paylaşım, yeni ürün, servis sorunları)
+function olayCikar(a, onceki) {
+  const is = a.is || '', eski = onceki ? onceki.is || '' : null; if (eski === null || is === eski) return;
+  if (a.id === 'yayinci') {
+    if (/paylaşıldı/i.test(is)) { paylasim(is.replace(/^Story paylaşıldı:\s*/i, 'Story: ').replace(/\s*Instagram'da paylaşıldı\s*$/i, '')); if (SERVIS.ig !== 'ok') { SERVIS.ig = 'ok'; servisCiz(); } }
+    if (/too many actions|çok fazla|limit/i.test(is) && /hata|error|err/i.test(is + ' ' + a.durum)) { SERVIS.ig = 'bitti'; servisCiz(); }
+  }
+  if (a.id === 'avci') { const m = is.match(/(\d+)\s*yeni ürün buldu/i); if (m) { const dk = dakika(); if (dk > 9 * 60 && dk < 19 * 60) kargoGelsin(); else { const n = KISI.n_urun; if (n && !n.evde) yaz(n, m[1] + ' yeni ürün buldu'); } } }
+  if (a.id === 'analist') { const m = is.match(/(\d+)\s*paylaşım/i); if (m) { SERVIS.paylasim = +m[1]; servisCiz(); } }
+  const hata = a.durum === 'err' || /^HATA/i.test(is);
+  if (hata && /token|oauth|session|oturum|erişim anahtar|access/i.test(is)) { SERVIS.token = 'bitti'; servisCiz(); }
+  else if (hata && /insufficient_quota|billing|bakiye|kredi|openai|quota exceeded/i.test(is)) { SERVIS.bakiye = 'bitti'; servisCiz(); }
+  else if (!hata && onceki && onceki.durum === 'err') { let d = false; if (SERVIS.token === 'bitti') { SERVIS.token = 'ok'; d = true; } if (SERVIS.bakiye === 'bitti') { SERVIS.bakiye = 'ok'; d = true; } if (d) servisCiz(); }
 }
 function amir() { return ['mudur', 'yard', 'n_yon'].map(i => KISI[i]).find(k => k && !k.evde && !k.gidiyor && !k.gelisYolda && k.kok.visible); }
 function amirGonder(y, not, bittiMi) { const a = amir(); if (!a || a.ozelGorev) return;
@@ -948,7 +968,7 @@ havaGetir(); setInterval(havaGetir, 20 * 60 * 1000);
 /* ================= canlı ofisten veri (postMessage) ================= */
 const DEMO = !Q.has('canli') && parent === window;
 addEventListener('message', e => { const d = e.data || {};
-  if (d.tur === 'ajanlar' && Array.isArray(d.liste)) d.liste.forEach(a => { const onceki = CANLI[a.id]; CANLI[a.id] = { durum: a.durum, is: a.is || '', bugun: a.bugun };
+  if (d.tur === 'ajanlar' && Array.isArray(d.liste)) d.liste.forEach(a => { const onceki = CANLI[a.id]; CANLI[a.id] = { durum: a.durum, is: a.is || '', bugun: a.bugun }; if (hazir) olayCikar(a, onceki);
     const k = KISI[a.id]; if (k && a.bugun != null) k.bugun = a.bugun;
     if (a.durum === 'err' && (!onceki || onceki.durum !== 'err')) hataGoster(a.id, true);
     if (a.durum !== 'err' && onceki && onceki.durum === 'err') hataGoster(a.id, false);
@@ -988,12 +1008,12 @@ const butonlar = (id, l, f, aktif) => { const kap = document.getElementById(id);
 butonlar('saatButon', [['Şimdi', 'simdi'], ['08:45 geliş', 525], ['12:40 öğle', 760], ['18:20 çıkış', 1100], ['20:35 toplantı', 1235], ['02:00 gece', 120]], v => { if (v === 'simdi') { simMs = Date.now(); yerlestir(); } else saatAyarla(+v); });
 butonlar('hizButon', [['1x', 1], ['10x', 10], ['60x', 60]], v => { hiz = +v; }, true);
 butonlar('havaButon', [['Gerçek', 'gercek'], ['Açık', 'acik'], ['Bulutlu', 'bulutlu'], ['Yağmurlu', 'yagmur']], v => { havaKaynak = v; havaGetir(); }, true);
-butonlar('olayButon', [['Hata çıkar', 'hata'], ['Hatayı düzelt', 'duzelt'], ['Paylaşım', 'paylas'], ['Kota azaldı', 'az'], ['Token bitti', 'bitti'], ['Servisler normal', 'normal'], ['Kargo gelsin', 'kargo']], v => {
+butonlar('olayButon', [['Hata çıkar', 'hata'], ['Hatayı düzelt', 'duzelt'], ['Paylaşım', 'paylas'], ['Instagram limite yakın', 'az'], ['Token bitti', 'bitti'], ['Servisler normal', 'normal'], ['Kargo gelsin', 'kargo']], v => {
   if (v === 'hata') { const l = Object.keys(DEPT_NOBET).map(d => KADRO.filter(o => o.dept === d && o.masa && o.vardiya !== 'destek')).flat().filter(o => KISI[o.id] && !KISI[o.id].evde); const o = sec(l); if (o) { CANLI[o.id] = { durum: 'err', is: 'Hata: işlem tamamlanamadı' }; hataGoster(o.id, true); const k = KISI[o.id]; if (k.yer?.masada) yaz(k, 'Hata: işlem tamamlanamadı'); } }
   if (v === 'duzelt') KISILER.forEach(k => { if (k.uyari.visible) { k.uyari.visible = false; k.et.e.classList.remove('hata'); if (CANLI[k.id]) CANLI[k.id].durum = 'work'; } });
   if (v === 'paylas') paylasim('Pitaka MagEZ Case 5');
-  if (v === 'az') { SERVIS.kota.kalan = 5; servisCiz(); } if (v === 'bitti') { SERVIS.token = 'bitti'; servisCiz(); }
-  if (v === 'normal') { Object.assign(SERVIS, { kota: { kalan: 32, limit: 50 }, token: 'ok', bakiye: 'ok' }); servisCiz(); }
+  if (v === 'az') { SERVIS.ig = 'az'; servisCiz(); } if (v === 'bitti') { SERVIS.token = 'bitti'; servisCiz(); }
+  if (v === 'normal') { Object.assign(SERVIS, { ig: 'ok', token: 'ok', bakiye: 'ok' }); servisCiz(); }
   if (v === 'kargo') kargoGelsin(); });
 // bilgi kartı
 const kart = document.getElementById('kart'); let secili = null;
@@ -1066,7 +1086,7 @@ function kare() {
     const ic = gorunur && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; o.e.style.display = ic ? '' : 'none';
     if (ic) o.e.style.transform = `translate(-50%,-100%) translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px)`; });
   yaziT -= dt; if (yaziT <= 0) { yaziT = 0.5; const d = simTarih(), dk = dakika();
-    durumYazi.innerHTML = '<b>Zore Antalya Plaza</b> · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' · ' + evreAd(dk);
+    durumYazi.innerHTML = '<img src="varlik/logo.png" alt="Zore Antalya" style="height:18px;vertical-align:-4px"> Ofis · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' · ' + evreAd(dk);
     havaYazi.textContent = ({ acik: karanlik > 0.5 ? 'Açık gece' : 'Güneşli', bulutlu: 'Bulutlu', yagmur: 'Yağmurlu' })[hava] + (sicaklik != null ? ' ' + sicaklik + '°' : '');
     saatKaydir.value = Math.floor(dk); saatDeger.textContent = ''; kartYaz(); }
   renderer.render(sahne, kamera); requestAnimationFrame(kare);
