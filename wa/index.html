@@ -29,7 +29,6 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
 .bos{text-align:center;color:var(--mut);padding:40px 10px}
 .ipucu{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;color:var(--mut);font-size:13px}
 .red{margin-top:8px;width:100%;border:1px solid #fca5a5;background:#fff;color:#dc2626;border-radius:12px;padding:9px;font:600 14px/1 inherit;cursor:pointer}
-details#paylasilanlar{margin-top:20px}details#paylasilanlar summary{cursor:pointer;color:var(--mut);font-size:14px;padding:12px 4px;min-height:44px}
 .yedek{margin-top:8px;font-size:13px}.yedek a{color:var(--teal);margin-right:10px}
 </style>
 </head>
@@ -47,9 +46,10 @@ details#paylasilanlar{margin-top:20px}details#paylasilanlar summary{cursor:point
   // paylaşılan içerik listeden kalkar (alttaki "Paylaşılanlar" bölümüne iner)
   var bekleyen = null;
   document.addEventListener('visibilitychange', function () { if (document.hidden && bekleyen) bekleyen.gitti = true; });
-  function kaldir(id, k) { isaretle(id); bekleyen = null; k.classList.add('ok'); var b = k.querySelector('.btn'); b.textContent = 'Paylaşıldı ✓ (tekrar paylaş)';
-    var p = document.getElementById('paylasilanlar'); if (p) { p.querySelector('.ic').appendChild(k); p.hidden = false; p.querySelector('summary').textContent = 'Paylaşılanlar (' + p.querySelectorAll('.kart').length + ')'; } else k.remove();
-    gunBasliklariniTemizle(); }
+  // paylaşılan içerik her yerden kalkar: bu sayfadan siler, ofise de 'paylaşıldı' bildirir
+  function kaldir(id, k) { isaretle(id); bekleyen = null;
+    try { fetch(OFIS + '?wa_paylasildi=' + encodeURIComponent(id), { mode: 'no-cors', credentials: 'include' }).catch(function () {}); } catch (e) {}
+    k.remove(); gunBasliklariniTemizle(); }
   function gunBasliklariniTemizle() { [].slice.call(M.querySelectorAll('h2')).forEach(function (h) { var n = h.nextElementSibling; if (!n || n.tagName !== 'DIV' || !n.classList.contains('kart')) h.remove(); });
     if (!M.querySelector(':scope > .kart') && !M.querySelector('.bos')) { var e = document.createElement('p'); e.className = 'bos'; e.textContent = 'Paylaşılacak içerik kalmadı.'; var p = document.getElementById('paylasilanlar'); M.insertBefore(e, p); } }
   function gun(z) {
@@ -162,21 +162,18 @@ details#paylasilanlar{margin-top:20px}details#paylasilanlar summary{cursor:point
   }
 
   fetch('liste.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (l) {
-    var o = (l.ogeler || []).filter(function (x) { return !reddedildi(x.id); });   // Instagram'a onaylı her içerik (ayrı WhatsApp onayı yok)
+    var hedef = location.hash ? decodeURIComponent(location.hash.slice(1)) : '';
+    // ofiste "Durumda Paylaş"a basılanlar (onay) ve burada paylaşılanlar listede görünmez; ofisten açılan içerik en üstte
+    var o = (l.ogeler || []).filter(function (x) { return !reddedildi(x.id) && !paylasildi(x.id) && (!x.onay || x.id === hedef); })
+      .sort(function (a, b) { return (b.id === hedef) - (a.id === hedef); });
     M.innerHTML = '';
-    if (!o.length) { M.innerHTML = '<p class="bos">Paylaşılacak içerik yok. Instagram\'a onayladığın story ve gönderiler burada görünür.</p>'; return; }
-    M.insertAdjacentHTML('beforeend', '<p class="ipucu">Paylaştıkların listeden kalkar, en alttaki "Paylaşılanlar" bölümünde durur. Gönderiler tek görsel olarak gider: üstte kapak, altında ürünün diğer fotoğrafları.</p>');
-    var son = '', bekleyenler = o.filter(function (x) { return !paylasildi(x.id); }), paylasilan = o.filter(function (x) { return paylasildi(x.id); });
-    if (!bekleyenler.length) M.insertAdjacentHTML('beforeend', '<p class="bos">Paylaşılacak içerik kalmadı.</p>');
-    bekleyenler.forEach(function (x) {
-      M.appendChild(kart(x));
-    });
-    var d = document.createElement('details'); d.id = 'paylasilanlar'; d.hidden = !paylasilan.length;
-    d.innerHTML = '<summary>Paylaşılanlar (' + paylasilan.length + ')</summary><div class="ic"></div>'; M.appendChild(d);
-    paylasilan.forEach(function (x) { d.querySelector('.ic').appendChild(kart(x)); });
-    // paylaşılmamışları sırayla önceden hazırla: dokununca paylaş menüsü hemen açılsın
+    if (!o.length) { M.innerHTML = '<p class="bos">Paylaşılacak içerik kalmadı.</p>'; return; }
+    M.insertAdjacentHTML('beforeend', '<p class="ipucu">Paylaştığın içerik listeden kalkar. Gönderiler tek görsel olarak gider: üstte kapak, altında ürünün diğer fotoğrafları.</p>');
+    o.forEach(function (x) { M.appendChild(kart(x)); });
+    var h = hedef && document.getElementById(hedef);
+    if (h) { h.classList.add('sec'); h.scrollIntoView({ block: 'center' }); }
+    // önceden hazırla: dokununca paylaş menüsü hemen açılsın (ofisten açılan ilk sırada)
     [].slice.call(document.querySelectorAll('#m > .kart')).reduce(function (p, k) { return p.then(k._hazirla); }, Promise.resolve());
-    if (location.hash) { var h = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (h) { h.classList.add('sec'); if (h.parentNode.tagName === 'DIV' && h.closest('details')) h.closest('details').open = true; h.scrollIntoView({ block: 'center' }); if (h._hazirla) h._hazirla(); } }
   }).catch(function () { M.innerHTML = '<p class="bos">Liste yüklenemedi. Birkaç dakika sonra tekrar dene.</p>'; });
 })();
 </script>
