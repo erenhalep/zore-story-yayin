@@ -33,7 +33,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
 </style>
 </head>
 <body>
-<header><h1>WhatsApp Durum</h1><p>Instagram'a onayladığın story ve gönderiler. "Durumda Paylaş" → WhatsApp → <b>Durumum</b>.</p></header>
+<header><h1>WhatsApp Durum</h1><p>Her içerikte tek dokunuş: <b>Durumda Paylaş</b> (WhatsApp → Durumum) ya da <b>Reddet</b>.</p></header>
 <main id="m"><p class="bos">Yükleniyor…</p></main>
 <script>
 (function () {
@@ -142,8 +142,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
     
     k.querySelector('.red').addEventListener('click', function () {
       try { localStorage.setItem('wa_red_' + o.id, '1'); } catch (e) {}
-      k.remove();
-      location.href = OFIS + '?wa_reddet=' + encodeURIComponent(o.id);   // ofise kaydedilir, WhatsApp sekmesi açılır
+      try { fetch(OFIS + '?wa_reddet=' + encodeURIComponent(o.id), { mode: 'no-cors', credentials: 'include' }).catch(function () {}); } catch (e) {}
+      k.remove(); gunBasliklariniTemizle();   // sayfada kalınır, içerik listeden kalkar
     });
     btn.addEventListener('click', function () {
       var f = hazir[o.id];
@@ -168,7 +168,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
       .sort(function (a, b) { return (b.id === hedef) - (a.id === hedef); });
     M.innerHTML = '';
     if (!o.length) { M.innerHTML = '<p class="bos">Paylaşılacak içerik kalmadı.</p>'; return; }
-    M.insertAdjacentHTML('beforeend', '<p class="ipucu">Paylaştığın içerik listeden kalkar. Gönderiler tek görsel olarak gider: üstte kapak, altında ürünün diğer fotoğrafları.</p>');
+    M.insertAdjacentHTML('beforeend', '<p class="ipucu">Paylaştığın ya da reddettiğin içerik listeden kalkar. Gönderiler tek görsel olarak gider: üstte kapak, altında ürünün diğer fotoğrafları.</p>');
     o.forEach(function (x) { M.appendChild(kart(x)); });
     var h = hedef && document.getElementById(hedef);
     if (h) { h.classList.add('sec'); h.scrollIntoView({ block: 'center' }); }
